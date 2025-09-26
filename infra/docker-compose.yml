@@ -1,0 +1,45 @@
+version: '3.9'
+services:
+  db:
+    image: mysql:8.0
+    container_name: ambulance_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: ambulance_checklist
+      MYSQL_USER: checklist_user
+      MYSQL_PASSWORD: checklist_pass
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./db-init:/docker-entrypoint-initdb.d   # percorso corretto dei file SQL
+    ports:
+      - "3307:3306"  # opzionale, solo per accesso esterno
+    command: --default-authentication-plugin=mysql_native_password
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: ambulance_phpmyadmin
+    restart: always
+    environment:
+      PMA_HOST: db
+      MYSQL_ROOT_PASSWORD: rootpassword
+    ports:
+      - "8080:80"
+
+  backend:
+    build: ../backend
+    container_name: ambulance_backend
+    restart: always
+    environment:
+      DB_HOST: db
+      DB_USER: checklist_user
+      DB_PASS: checklist_pass
+      DB_NAME: ambulance_checklist
+      PORT: 3001
+    depends_on:
+      - db
+    ports:
+      - "3001:3001"
+
+volumes:
+  db_data:
